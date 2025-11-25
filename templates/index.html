@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jane Austen Text Analysis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Jane Austen Text Analysis</h1>
+        <p class="subtitle">Exploring words, themes, and characters across six novels</p>
+    </header>
+
+    {% if error %}
+    <div class="error-message">
+        <h2>Data Not Available</h2>
+        <p>{{ error }}</p>
+        <code>python analyze.py</code>
+    </div>
+    {% else %}
+
+    <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="overview">Overview</button>
+        <button class="tab-btn" data-tab="words">Word Analysis</button>
+        <button class="tab-btn" data-tab="characters">Characters</button>
+        <button class="tab-btn" data-tab="topics">Themes & Topics</button>
+        <button class="tab-btn" data-tab="compare">Compare Novels</button>
+    </nav>
+
+    <main>
+        <!-- Overview Tab -->
+        <section id="overview" class="tab-content active">
+            <h2>Novel Statistics</h2>
+            <div class="stats-grid">
+                {% for key, novel in data.novels.items() %}
+                <div class="novel-card" data-novel="{{ key }}">
+                    <h3>{{ novel.metadata.title }}</h3>
+                    <p class="year">{{ novel.metadata.year }}</p>
+                    <div class="stats">
+                        <div class="stat">
+                            <span class="stat-value">{{ "{:,}".format(novel.stats.word_count) }}</span>
+                            <span class="stat-label">Words</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value">{{ "{:,}".format(novel.stats.sentence_count) }}</span>
+                            <span class="stat-label">Sentences</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-value">{{ "{:,}".format(novel.stats.unique_words) }}</span>
+                            <span class="stat-label">Unique Words</span>
+                        </div>
+                    </div>
+                    <div class="top-characters">
+                        <h4>Top Characters</h4>
+                        <ul>
+                            {% for char in novel.characters[:5] %}
+                            <li>{{ char[0] }} <span class="count">({{ char[1] }})</span></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="chart-container">
+                <h3>Word Count Comparison</h3>
+                <canvas id="wordCountChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Word Analysis Tab -->
+        <section id="words" class="tab-content">
+            <h2>Word Frequency Analysis</h2>
+
+            <div class="controls">
+                <label for="novel-select">Select Novel:</label>
+                <select id="novel-select">
+                    {% for key, novel in data.novels.items() %}
+                    <option value="{{ key }}">{{ novel.metadata.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="word-analysis-grid">
+                <div class="chart-container">
+                    <h3>Most Frequent Words</h3>
+                    <canvas id="wordFreqChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Distinctive Words</h3>
+                    <p class="chart-description">Words that appear more frequently in this novel compared to others</p>
+                    <canvas id="distinctiveChart"></canvas>
+                </div>
+            </div>
+
+            <div class="word-cloud-container">
+                <h3>Word Cloud</h3>
+                <div id="wordCloud"></div>
+            </div>
+        </section>
+
+        <!-- Characters Tab -->
+        <section id="characters" class="tab-content">
+            <h2>Character Analysis</h2>
+
+            <div class="character-controls">
+                <label for="char-novel-select">Select Novel:</label>
+                <select id="char-novel-select">
+                    {% for key, novel in data.novels.items() %}
+                    <option value="{{ key }}">{{ novel.metadata.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="character-grid">
+                <div class="chart-container large">
+                    <h3>Character Mentions</h3>
+                    <canvas id="characterChart"></canvas>
+                </div>
+
+                <div class="character-list">
+                    <h3>All Characters</h3>
+                    <div id="characterListContainer"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Topics Tab -->
+        <section id="topics" class="tab-content">
+            <h2>Themes & Topics</h2>
+            <p class="section-intro">Topics discovered through Latent Dirichlet Allocation (LDA) analysis</p>
+
+            <div class="topics-grid">
+                {% for topic in data.topics %}
+                <div class="topic-card">
+                    <h3>{{ topic.label }}</h3>
+                    <div class="topic-words">
+                        {% for word in topic.words %}
+                        <span class="topic-word">{{ word }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="chart-container">
+                <h3>Topic Distribution by Novel</h3>
+                <canvas id="topicDistChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Compare Tab -->
+        <section id="compare" class="tab-content">
+            <h2>Compare Novels</h2>
+
+            <div class="compare-controls">
+                <div class="compare-select">
+                    <label for="compare-novel-1">Novel 1:</label>
+                    <select id="compare-novel-1">
+                        {% for key, novel in data.novels.items() %}
+                        <option value="{{ key }}" {% if loop.index == 1 %}selected{% endif %}>{{ novel.metadata.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="compare-select">
+                    <label for="compare-novel-2">Novel 2:</label>
+                    <select id="compare-novel-2">
+                        {% for key, novel in data.novels.items() %}
+                        <option value="{{ key }}" {% if loop.index == 2 %}selected{% endif %}>{{ novel.metadata.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="compare-grid">
+                <div class="chart-container">
+                    <h3>Word Frequency Comparison</h3>
+                    <canvas id="compareWordsChart"></canvas>
+                </div>
+
+                <div class="compare-stats">
+                    <h3>Side-by-Side Statistics</h3>
+                    <div id="compareStatsContainer"></div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>Common Words Across All Novels</h3>
+                <canvas id="commonWordsChart"></canvas>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Analysis of Jane Austen's novels using Natural Language Processing</p>
+    </footer>
+
+    {% endif %}
+
+    <script>
+        // Pass data to JavaScript
+        const analysisData = {{ data | tojson | safe if data else 'null' }};
+    </script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
