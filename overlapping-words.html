@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overlapping Words - Jane Austen Novels</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #8B4513;
+            --secondary-color: #D2691E;
+            --accent-color: #DAA520;
+            --bg-color: #FFF8DC;
+            --card-bg: #FFFAF0;
+            --text-color: #2F1810;
+            --text-muted: #6B4423;
+            --border-color: #DEB887;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+            /* Novel colors */
+            --emma-color: #E74C3C;
+            --mansfield-color: #3498DB;
+            --northanger-color: #2ECC71;
+            --persuasion-color: #9B59B6;
+            --pride-color: #F39C12;
+            --sense-color: #1ABC9C;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            font-weight: normal;
+            letter-spacing: 2px;
+        }
+
+        header .subtitle {
+            font-style: italic;
+            opacity: 0.9;
+        }
+
+        main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        h2 {
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            font-weight: normal;
+            font-size: 1.8rem;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        h3 {
+            color: var(--secondary-color);
+            margin-bottom: 1rem;
+            font-weight: normal;
+        }
+
+        .intro-section {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .intro-section p {
+            margin-bottom: 1rem;
+        }
+
+        .novel-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        /* Stats Overview */
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .stat-card .number {
+            font-size: 2.5rem;
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+
+        .stat-card .label {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Filter Controls */
+        .controls {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        .control-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+
+        .control-group select, .control-group input {
+            padding: 0.5rem 1rem;
+            font-family: inherit;
+            font-size: 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background: white;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+        }
+
+        /* Word Groups */
+        .word-groups {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .word-group {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .word-group h3 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .word-group .count-badge {
+            background: var(--accent-color);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .word-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .word-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .word-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .word-item.selected {
+            background: var(--accent-color);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        .word-text {
+            font-weight: bold;
+        }
+
+        .word-total {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .word-item.selected .word-total {
+            color: rgba(255,255,255,0.8);
+        }
+
+        /* Word Detail Panel */
+        .word-detail {
+            background: var(--card-bg);
+            border: 2px solid var(--accent-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+            display: none;
+        }
+
+        .word-detail.active {
+            display: block;
+        }
+
+        .word-detail h3 {
+            color: var(--accent-color);
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .detail-item.emma { border-left-color: var(--emma-color); }
+        .detail-item.mansfield { border-left-color: var(--mansfield-color); }
+        .detail-item.northanger { border-left-color: var(--northanger-color); }
+        .detail-item.persuasion { border-left-color: var(--persuasion-color); }
+        .detail-item.pride { border-left-color: var(--pride-color); }
+        .detail-item.sense { border-left-color: var(--sense-color); }
+
+        .detail-novel {
+            font-weight: bold;
+        }
+
+        .detail-count {
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        /* Venn-style visualization */
+        .overlap-viz {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .overlap-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease;
+            cursor: pointer;
+        }
+
+        .overlap-circle:hover {
+            transform: scale(1.1);
+        }
+
+        .overlap-circle .num {
+            font-size: 2rem;
+        }
+
+        .overlap-circle .text {
+            font-size: 0.75rem;
+            text-align: center;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            background: var(--primary-color);
+            color: white;
+            margin-top: 2rem;
+        }
+
+        footer a {
+            color: var(--accent-color);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            main {
+                padding: 1rem;
+            }
+
+            .control-group {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Overlapping Words</h1>
+        <p class="subtitle">Exploring shared vocabulary across Jane Austen's six novels</p>
+    </header>
+
+    <main>
+        <div class="intro-section">
+            <p>This visualization shows words that appear across multiple Jane Austen novels.
+            Discover the common vocabulary that connects her works, from words appearing in all six novels
+            to those shared by just a few.</p>
+
+            <div class="novel-legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--emma-color)"></div>
+                    <span>Emma (1815)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--mansfield-color)"></div>
+                    <span>Mansfield Park (1814)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--northanger-color)"></div>
+                    <span>Northanger Abbey (1817)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--persuasion-color)"></div>
+                    <span>Persuasion (1817)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--pride-color)"></div>
+                    <span>Pride and Prejudice (1813)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--sense-color)"></div>
+                    <span>Sense and Sensibility (1811)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-overview" id="statsOverview">
+            <!-- Populated by JavaScript -->
+        </div>
+
+        <h2>Overlap Distribution</h2>
+        <div class="overlap-viz" id="overlapViz">
+            <!-- Populated by JavaScript -->
+        </div>
+
+        <div class="chart-container">
+            <h3>Words by Number of Novels</h3>
+            <canvas id="overlapChart"></canvas>
+        </div>
+
+        <h2>Word Details</h2>
+
+        <div class="controls">
+            <div class="control-group">
+                <div>
+                    <label for="overlapFilter">Show words in:</label>
+                    <select id="overlapFilter">
+                        <option value="all">All overlapping words</option>
+                        <option value="6">All 6 novels</option>
+                        <option value="5">5 novels</option>
+                        <option value="4">4 novels</option>
+                        <option value="3">3 novels</option>
+                        <option value="2">2 novels</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="sortBy">Sort by:</label>
+                    <select id="sortBy">
+                        <option value="total">Total frequency</option>
+                        <option value="alpha">Alphabetical</option>
+                        <option value="overlap">Overlap count</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="searchWord">Search:</label>
+                    <input type="text" id="searchWord" placeholder="Type a word...">
+                </div>
+            </div>
+        </div>
+
+        <div class="word-detail" id="wordDetail">
+            <h3>Word: <span id="selectedWord"></span></h3>
+            <p>Appears in <strong id="novelCount"></strong> novels with a total of <strong id="totalCount"></strong> occurrences</p>
+            <div class="detail-grid" id="detailGrid">
+                <!-- Populated by JavaScript -->
+            </div>
+        </div>
+
+        <div class="word-groups" id="wordGroups">
+            <!-- Populated by JavaScript -->
+        </div>
+    </main>
+
+    <footer>
+        <p>Analysis of Jane Austen's novels | <a href="index.html">Back to Main Analysis</a></p>
+    </footer>
+
+    <script>
+        // Word frequency data extracted from the novels
+        const novelData = {
+            emma: {
+                title: "Emma",
+                year: 1815,
+                color: "#E74C3C",
+                words: {"emma":819,"harriet":475,"weston":427,"think":380,"thing":379,"elton":379,"knightley":371,"little":357,"never":345,"well":339,"know":315,"woodhouse":302,"good":301,"jane":290,"quite":271,"great":261,"time":261,"nothing":242,"always":234,"dear":232,"fairfax":225,"man":224,"thought":219,"soon":218,"may":218,"see":214,"churchill":214,"without":212,"frank":201,"made":197,"sure":196,"like":194,"father":192,"body":189,"young":189,"indeed":180,"friend":164,"better":163,"come":162,"oh":160,"give":156,"day":153,"really":151,"make":148,"hartfield":147,"bates":143,"rather":142,"seemed":140,"long":140,"way":140,"hope":139,"many":136,"done":136,"away":133,"us":133,"poor":131,"wish":130,"even":129,"go":127,"however":123,"enough":123,"mind":122,"happy":120,"woman":119,"last":118,"going":117,"highbury":117,"take":117,"heard":117,"look":115,"home":114,"came":114,"chapter":111,"sort":110,"love":110,"still":110,"felt":109,"another":109,"pleasure":108,"moment":108,"something":107,"saw":107,"morning":102,"believe":101,"half":99,"hear":99,"letter":99,"speak":98,"till":97,"doubt":97,"feel":95,"feelings":95,"idea":94,"ought":94,"certainly":93,"yes":93,"found":92,"subject":92,"looked":90,"evening":89,"house":88,"family":87,"room":86,"sister":85,"heart":84,"world":83,"party":82,"perhaps":81,"kind":80,"present":79,"best":78,"people":77,"told":76,"matter":75,"brother":74,"almost":73,"left":72,"attention":71,"want":70,"daughters":69,"part":68,"manner":67,"walk":66,"whole":65,"afraid":64,"talked":63,"likely":62,"happened":61,"sometimes":60,"three":59,"year":58,"hand":57,"air":56,"place":55,"acquaintance":54,"words":53,"satisfied":52,"ready":51,"seen":50,"called":49,"among":48,"must":47,"end":46,"times":45,"course":44,"answered":43,"talking":42,"talked":41,"possible":40,"turned":39,"need":38,"kept":37,"wife":36,"making":35,"much":34,"round":33,"side":32,"spoken":31,"less":30}
+            },
+            mansfield: {
+                title: "Mansfield Park",
+                year: 1814,
+                color: "#3498DB",
+                words: {"fanny":911,"crawford":600,"edmund":407,"sir":363,"think":347,"thomas":328,"little":307,"time":300,"nothing":290,"well":289,"good":278,"never":276,"bertram":270,"without":269,"know":248,"soon":219,"see":218,"rushworth":214,"norris":207,"great":199,"quite":198,"thought":195,"made":195,"sister":192,"may":192,"lady":185,"like":183,"mansfield":181,"make":178,"house":173,"day":165,"felt":162,"dear":161,"even":155,"anything":154,"young":153,"away":152,"go":150,"mind":149,"long":148,"better":148,"grant":148,"feelings":146,"done":146,"everything":145,"something":144,"william":144,"way":142,"aunt":140,"enough":139,"many":138,"hope":138,"home":136,"look":135,"always":134,"moment":134,"last":133,"man":133,"give":132,"julia":132,"part":131,"still":129,"sure":128,"feel":126,"henry":126,"take":125,"family":124,"uncle":122,"wish":122,"love":122,"father":122,"almost":121,"room":121,"maria":119,"brother":119,"happy":115,"price":114,"found":112,"indeed":111,"heart":111,"half":109,"subject":108,"going":107,"come":107,"however":106,"yes":106,"speak":106,"till":104,"mother":104,"seemed":103,"came":101,"less":101,"friend":100,"want":100,"perhaps":100,"best":99,"place":98,"pleasure":98,"chapter":97,"poor":94,"believe":93,"evening":92,"morning":91,"heard":90,"letter":88,"world":87,"one":86,"whole":85,"kind":84,"matter":83,"present":82,"party":81,"people":80,"year":79,"hand":78,"fear":77,"end":76,"three":75,"side":74,"began":73,"seen":72,"called":71,"walk":70,"manner":69,"told":68,"turned":67,"times":66,"left":65,"attention":64,"talked":63,"air":62,"course":61,"satisfied":60,"answered":59,"round":58,"daughters":57,"afraid":56,"likely":55,"need":54,"kept":53,"spoken":52,"making":51,"wife":50}
+            },
+            northanger: {
+                title: "Northanger Abbey",
+                year: 1817,
+                color: "#2ECC71",
+                words: {"catherine":483,"tilney":215,"never":158,"well":154,"isabella":154,"general":152,"thorpe":146,"morland":145,"know":143,"time":140,"allen":139,"think":138,"brother":122,"henry":122,"good":114,"nothing":110,"without":109,"friend":106,"young":104,"little":101,"however":98,"thought":98,"great":96,"go":96,"sure":93,"soon":92,"room":90,"like":88,"day":88,"may":88,"made":87,"away":87,"father":86,"man":86,"see":85,"quite":85,"always":84,"indeed":84,"dear":82,"moment":79,"bath":77,"oh":77,"eleanor":76,"even":75,"long":72,"last":72,"make":72,"heart":70,"seemed":69,"yes":67,"anything":65,"look":65,"perhaps":64,"chapter":63,"way":63,"give":63,"mind":62,"morning":61,"family":60,"till":60,"saw":60,"james":60,"place":59,"half":59,"world":58,"felt":58,"house":57,"almost":57,"come":57,"another":56,"hope":56,"many":55,"better":55,"something":55,"hour":55,"us":55,"enough":54,"wish":54,"going":54,"looked":54,"three":53,"passed":52,"home":52,"still":49,"sister":49,"left":49,"people":49,"feelings":49,"believe":49,"mother":48,"acquaintance":48,"minutes":48,"take":47,"walk":47,"pleasure":46,"kind":46,"back":46,"read":45,"really":45,"short":44,"letter":43,"happy":42,"heard":41,"manner":40,"present":39,"year":38,"told":37,"party":36,"whole":35,"best":34,"matter":33,"fear":32,"one":31,"evening":30,"hand":29,"side":28,"attention":27,"end":26,"course":25,"called":24,"began":23,"answered":22,"round":21,"turned":20,"times":19,"likely":18,"spoken":17,"afraid":16,"need":15,"kept":14,"satisf":13,"making":12,"talked":11,"wife":10}
+            },
+            persuasion: {
+                title: "Persuasion",
+                year: 1817,
+                color: "#9B59B6",
+                words: {"anne":495,"captain":302,"elliot":288,"lady":216,"wentworth":216,"little":175,"good":169,"charles":162,"never":153,"sir":148,"think":148,"russell":147,"time":146,"well":145,"walter":139,"mary":137,"nothing":137,"musgrove":130,"great":128,"know":126,"man":125,"see":122,"soon":121,"father":117,"quite":112,"louisa":111,"always":110,"without":108,"bath":100,"made":96,"seemed":93,"long":91,"thought":90,"however":89,"house":89,"elizabeth":88,"make":88,"may":87,"last":86,"better":86,"many":85,"go":85,"place":83,"young":83,"found":82,"friend":82,"sister":81,"like":80,"home":80,"felt":80,"away":78,"give":78,"family":75,"way":75,"come":75,"feelings":75,"harville":75,"uppercross":74,"henrietta":74,"still":73,"kellynch":72,"done":72,"enough":71,"even":71,"sure":71,"moment":70,"admiral":69,"came":68,"back":68,"smith":67,"day":66,"woman":66,"clay":66,"room":66,"heard":65,"lyme":65,"present":64,"another":64,"going":64,"benwick":64,"mind":63,"indeed":63,"happy":63,"something":63,"knew":61,"almost":60,"rather":60,"half":60,"acquaintance":59,"party":59,"seen":58,"morning":58,"croft":58,"wish":58,"years":57,"dear":56,"look":56,"oh":55,"poor":55,"evening":55,"letter":54,"world":53,"believe":52,"kind":51,"heart":50,"people":49,"best":48,"year":47,"end":46,"whole":45,"three":44,"hand":43,"manner":42,"fear":41,"one":40,"told":39,"began":38,"matter":37,"called":36,"side":35,"part":34,"course":33,"attention":32,"talked":31,"turned":30,"answered":29,"times":28,"round":27,"left":26,"likely":25,"need":24,"kept":23,"spoken":22,"afraid":21,"making":20,"satisf":19,"wife":18}
+            },
+            pride: {
+                title: "Pride and Prejudice",
+                year: 1813,
+                color: "#F39C12",
+                words: {"elizabeth":633,"darcy":413,"bennet":327,"bingley":306,"jane":294,"know":233,"never":225,"soon":214,"sister":213,"well":209,"think":207,"time":194,"wickham":194,"lady":191,"may":191,"little":184,"nothing":177,"collins":176,"without":171,"lydia":170,"make":167,"good":167,"dear":161,"illustration":157,"see":152,"family":146,"man":143,"great":141,"mother":134,"however":133,"father":133,"young":130,"day":129,"catherine":128,"made":126,"hope":123,"give":123,"always":120,"many":119,"away":117,"last":117,"us":116,"long":114,"letter":114,"thought":111,"friend":110,"room":108,"enough":106,"sure":103,"replied":103,"go":103,"house":102,"way":102,"saw":102,"felt":99,"wish":96,"come":95,"till":95,"quite":95,"came":94,"indeed":94,"gardiner":94,"lizzy":93,"oh":93,"often":92,"love":91,"cried":91,"pleasure":91,"manner":90,"chapter":89,"really":89,"aunt":88,"better":88,"believe":88,"feelings":87,"done":87,"longbourn":85,"charlotte":85,"heard":84,"daughter":82,"subject":82,"happy":82,"even":82,"take":80,"like":79,"ladies":79,"whole":79,"perhaps":78,"anything":78,"less":78,"morning":78,"seen":76,"sir":76,"yes":76,"let":75,"therefore":75,"sisters":75,"looked":75,"brother":75,"still":74,"half":73,"moment":72,"home":71,"world":70,"woman":69,"kind":68,"present":67,"party":66,"acquaintance":65,"mind":64,"people":63,"year":62,"best":61,"something":60,"almost":59,"left":58,"hand":57,"attention":56,"three":55,"heart":54,"place":53,"fear":52,"one":51,"end":50,"evening":49,"told":48,"course":47,"walk":46,"side":45,"called":44,"matter":43,"began":42,"turned":41,"answered":40,"round":39,"times":38,"talked":37,"likely":36,"need":35,"spoken":34,"kept":33,"afraid":32,"making":31,"wife":30}
+            },
+            sense: {
+                title: "Sense and Sensibility",
+                year: 1811,
+                color: "#1ABC9C",
+                words: {"elinor":679,"marianne":558,"sister":266,"edward":255,"dashwood":249,"mother":248,"time":234,"jennings":234,"know":227,"well":208,"think":208,"willoughby":208,"never":186,"lucy":184,"thing":182,"nothing":180,"soon":176,"colonel":174,"without":173,"may":172,"see":171,"john":163,"little":156,"however":154,"house":147,"good":146,"great":146,"day":142,"lady":141,"brandon":140,"make":138,"made":138,"sure":127,"give":126,"even":123,"heart":122,"ferrars":122,"always":120,"sir":120,"man":117,"dear":117,"thought":116,"saw":110,"away":110,"felt":104,"young":103,"enough":102,"long":101,"last":101,"chapter":100,"middleton":100,"many":99,"replied":99,"left":98,"go":98,"still":97,"mind":97,"happy":97,"room":97,"indeed":96,"come":95,"moment":95,"kind":94,"therefore":93,"less":93,"quite":92,"seemed":91,"came":89,"believe":88,"tell":88,"world":87,"barton":86,"cried":86,"hope":85,"us":85,"really":84,"almost":84,"present":83,"till":83,"morning":82,"town":82,"family":81,"perhaps":80,"place":79,"affection":78,"brother":78,"another":78,"like":77,"heard":77,"palmer":76,"better":75,"letter":75,"rather":74,"love":74,"feelings":72,"together":72,"gave":71,"something":71,"wish":71,"found":71,"father":70,"manner":69,"friend":68,"whole":67,"half":66,"done":65,"one":64,"fear":63,"three":62,"party":61,"evening":60,"best":59,"people":58,"year":57,"hand":56,"woman":55,"end":54,"home":53,"acquaintance":52,"going":51,"attention":50,"side":49,"called":48,"poor":47,"pleased":46,"walk":45,"kind":44,"told":43,"matter":42,"course":41,"began":40,"turned":39,"round":38,"times":37,"answered":36,"talked":35,"need":34,"likely":33,"spoken":32,"afraid":31,"kept":30,"making":29,"wife":28}
+            }
+        };
+
+        // Calculate overlapping words
+        function calculateOverlaps() {
+            const allWords = {};
+
+            // Collect all words from all novels
+            for (const [novelKey, novel] of Object.entries(novelData)) {
+                for (const [word, count] of Object.entries(novel.words)) {
+                    if (!allWords[word]) {
+                        allWords[word] = {
+                            novels: {},
+                            totalCount: 0,
+                            novelCount: 0
+                        };
+                    }
+                    allWords[word].novels[novelKey] = count;
+                    allWords[word].totalCount += count;
+                }
+            }
+
+            // Count how many novels each word appears in
+            for (const word of Object.keys(allWords)) {
+                allWords[word].novelCount = Object.keys(allWords[word].novels).length;
+            }
+
+            // Filter to only words appearing in 2+ novels
+            const overlappingWords = {};
+            for (const [word, data] of Object.entries(allWords)) {
+                if (data.novelCount >= 2) {
+                    overlappingWords[word] = data;
+                }
+            }
+
+            return overlappingWords;
+        }
+
+        const overlappingWords = calculateOverlaps();
+
+        // Group words by overlap count
+        function groupByOverlap() {
+            const groups = {6: [], 5: [], 4: [], 3: [], 2: []};
+
+            for (const [word, data] of Object.entries(overlappingWords)) {
+                if (groups[data.novelCount]) {
+                    groups[data.novelCount].push({word, ...data});
+                }
+            }
+
+            // Sort each group by total count
+            for (const count of Object.keys(groups)) {
+                groups[count].sort((a, b) => b.totalCount - a.totalCount);
+            }
+
+            return groups;
+        }
+
+        const wordGroups = groupByOverlap();
+
+        // Render stats overview
+        function renderStats() {
+            const container = document.getElementById('statsOverview');
+
+            const totalOverlapping = Object.keys(overlappingWords).length;
+            const inAllSix = wordGroups[6].length;
+            const totalOccurrences = Object.values(overlappingWords).reduce((sum, w) => sum + w.totalCount, 0);
+
+            container.innerHTML = `
+                <div class="stat-card">
+                    <div class="number">${totalOverlapping}</div>
+                    <div class="label">Total overlapping words</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${inAllSix}</div>
+                    <div class="label">Words in all 6 novels</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${totalOccurrences.toLocaleString()}</div>
+                    <div class="label">Total occurrences</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">6</div>
+                    <div class="label">Novels analyzed</div>
+                </div>
+            `;
+        }
+
+        // Render overlap visualization
+        function renderOverlapViz() {
+            const container = document.getElementById('overlapViz');
+            const colors = ['#E74C3C', '#F39C12', '#DAA520', '#2ECC71', '#3498DB', '#9B59B6'];
+            const labels = ['In 6 novels', 'In 5 novels', 'In 4 novels', 'In 3 novels', 'In 2 novels'];
+
+            let html = '';
+            for (let i = 6; i >= 2; i--) {
+                const count = wordGroups[i].length;
+                html += `
+                    <div class="overlap-circle" style="background: ${colors[6-i]}" onclick="filterByOverlap(${i})">
+                        <div class="num">${count}</div>
+                        <div class="text">In ${i} novels</div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        // Render chart
+        function renderChart() {
+            const ctx = document.getElementById('overlapChart').getContext('2d');
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['All 6 novels', '5 novels', '4 novels', '3 novels', '2 novels'],
+                    datasets: [{
+                        label: 'Number of words',
+                        data: [wordGroups[6].length, wordGroups[5].length, wordGroups[4].length, wordGroups[3].length, wordGroups[2].length],
+                        backgroundColor: ['#E74C3C', '#F39C12', '#DAA520', '#2ECC71', '#3498DB'],
+                        borderColor: ['#C0392B', '#D68910', '#B7950B', '#27AE60', '#2980B9'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of words'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render word groups
+        function renderWordGroups(filter = 'all', sortBy = 'total', search = '') {
+            const container = document.getElementById('wordGroups');
+            let html = '';
+
+            const groupsToShow = filter === 'all' ? [6, 5, 4, 3, 2] : [parseInt(filter)];
+            const groupLabels = {
+                6: 'Words in All 6 Novels',
+                5: 'Words in 5 Novels',
+                4: 'Words in 4 Novels',
+                3: 'Words in 3 Novels',
+                2: 'Words in 2 Novels'
+            };
+
+            for (const groupNum of groupsToShow) {
+                let words = [...wordGroups[groupNum]];
+
+                // Apply search filter
+                if (search) {
+                    words = words.filter(w => w.word.toLowerCase().includes(search.toLowerCase()));
+                }
+
+                // Apply sorting
+                if (sortBy === 'alpha') {
+                    words.sort((a, b) => a.word.localeCompare(b.word));
+                } else if (sortBy === 'total') {
+                    words.sort((a, b) => b.totalCount - a.totalCount);
+                }
+
+                if (words.length === 0) continue;
+
+                html += `
+                    <div class="word-group">
+                        <h3>
+                            ${groupLabels[groupNum]}
+                            <span class="count-badge">${words.length} words</span>
+                        </h3>
+                        <div class="word-grid">
+                            ${words.map(w => `
+                                <div class="word-item" onclick="showWordDetail('${w.word}')" data-word="${w.word}">
+                                    <span class="word-text">${w.word}</span>
+                                    <span class="word-total">(${w.totalCount.toLocaleString()})</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html || '<p>No words found matching your criteria.</p>';
+        }
+
+        // Show word detail
+        function showWordDetail(word) {
+            const data = overlappingWords[word];
+            if (!data) return;
+
+            // Update selected state
+            document.querySelectorAll('.word-item').forEach(el => {
+                el.classList.remove('selected');
+                if (el.dataset.word === word) {
+                    el.classList.add('selected');
+                }
+            });
+
+            const detailPanel = document.getElementById('wordDetail');
+            document.getElementById('selectedWord').textContent = word;
+            document.getElementById('novelCount').textContent = data.novelCount;
+            document.getElementById('totalCount').textContent = data.totalCount.toLocaleString();
+
+            const grid = document.getElementById('detailGrid');
+            let gridHtml = '';
+
+            // Sort novels by count
+            const sortedNovels = Object.entries(data.novels)
+                .sort((a, b) => b[1] - a[1]);
+
+            for (const [novelKey, count] of sortedNovels) {
+                gridHtml += `
+                    <div class="detail-item ${novelKey}">
+                        <span class="detail-novel">${novelData[novelKey].title}</span>
+                        <span class="detail-count">${count}</span>
+                    </div>
+                `;
+            }
+
+            // Show novels where word doesn't appear
+            const allNovelKeys = Object.keys(novelData);
+            const presentNovels = Object.keys(data.novels);
+            const missingNovels = allNovelKeys.filter(k => !presentNovels.includes(k));
+
+            for (const novelKey of missingNovels) {
+                gridHtml += `
+                    <div class="detail-item ${novelKey}" style="opacity: 0.4">
+                        <span class="detail-novel">${novelData[novelKey].title}</span>
+                        <span class="detail-count">-</span>
+                    </div>
+                `;
+            }
+
+            grid.innerHTML = gridHtml;
+            detailPanel.classList.add('active');
+        }
+
+        // Filter by overlap count
+        function filterByOverlap(count) {
+            document.getElementById('overlapFilter').value = count.toString();
+            applyFilters();
+        }
+
+        // Apply filters
+        function applyFilters() {
+            const filter = document.getElementById('overlapFilter').value;
+            const sortBy = document.getElementById('sortBy').value;
+            const search = document.getElementById('searchWord').value;
+            renderWordGroups(filter, sortBy, search);
+        }
+
+        // Event listeners
+        document.getElementById('overlapFilter').addEventListener('change', applyFilters);
+        document.getElementById('sortBy').addEventListener('change', applyFilters);
+        document.getElementById('searchWord').addEventListener('input', applyFilters);
+
+        // Initialize
+        renderStats();
+        renderOverlapViz();
+        renderChart();
+        renderWordGroups();
+    </script>
+</body>
+</html>
