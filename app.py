@@ -7,9 +7,16 @@ Flask-based web interface for visualizing Jane Austen novel analysis.
 
 import json
 from pathlib import Path
-from flask import Flask, render_template, jsonify
+from flask import Flask, render_template, jsonify, Response
 
 app = Flask(__name__)
+
+
+@app.route('/favicon.ico')
+def favicon():
+    """Handle favicon requests to prevent 404 errors."""
+    # Return empty response with proper content type
+    return Response(status=204)
 
 # Load analysis data
 DATA_PATH = Path(__file__).parent / 'data' / 'analysis.json'
@@ -92,6 +99,12 @@ def get_all_characters():
         }
 
     return jsonify(characters)
+
+
+@app.errorhandler(404)
+def page_not_found(e):
+    """Custom 404 error handler."""
+    return jsonify({'error': 'Resource not found', 'status': 404}), 404
 
 
 if __name__ == '__main__':
